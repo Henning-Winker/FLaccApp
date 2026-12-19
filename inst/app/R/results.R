@@ -13,6 +13,17 @@ results_ui <- function() {
       box(width = 6, title = "Stock status (Kobe)", status = "primary", plotOutput("kobe_plot", height = "420px"),
           div(class = "note", "Uncertainty of the last year from the model's standard errors.")),
       box(width = 6, title = "Selectivity", status = "primary", plotOutput("sel_plot", height = "420px"))),
+    fluidRow(box(width = 12, title = "More results", status = "primary",
+      selectInput("more_plot", NULL, width = "420px", choices = c(
+        "Equilibrium curves (yield and SSB against F)" = "eq",
+        "F at age by fleet (apical F)" = "fapic",
+        "Dynamic B0 (the stock without fishing)" = "dynB0",
+        "Fishing impact by fleet" = "impact",
+        "Cohorts (numbers at age)" = "cohort",
+        "Sex ratio (two sexes)" = "sexratio")),
+      plotOutput("more_plot_out", height = "480px"),
+      div(class = "note", "Dynamic B0 projects the estimated recruitment without fishing; the fleet impact splits the",
+          " difference between dynamic B0 and SSB among the fleets."))),
     fluidRow(box(width = 12, title = "Estimates (natural scale)", status = "primary", DT::DTOutput("est_tbl")))
   )
 }
@@ -48,6 +59,16 @@ results_server <- function(input, output, session, rv, r) {
   })
   output$kobe_plot <- renderPlot({ f <- r$fit(); req(f); safe_plot(FLacc::plot_kobe_flacc(f)) })
   output$sel_plot <- renderPlot({ f <- r$fit(); req(f); safe_plot(FLacc::plot_sel_flacc(f)) })
+  output$more_plot_out <- renderPlot({
+    f <- r$fit(); req(f, input$more_plot)
+    safe_plot(switch(input$more_plot,
+      eq = FLacc::plot_eqcurves_flacc(f),
+      fapic = FLacc::plot_fapic_flacc(f),
+      dynB0 = FLacc::plot_dynB0_flacc(FLacc::flacc_dynB0(f)),
+      impact = FLacc::plot_partial_impact(FLacc::flacc_partial_impact(f)),
+      cohort = FLacc::plot_cohort_flacc(FLacc::flacc_cohort(f)),
+      sexratio = if (isTRUE(f$data$biol$nsex == 2)) FLacc::plot_sexratio_flacc(f) else stop("this run has one sex")))
+  })
   output$est_tbl <- DT::renderDT({
     f <- r$fit(); req(f)
     pt <- FLacc::flacc_pars(f, est_only = TRUE)

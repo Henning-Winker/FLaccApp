@@ -49,6 +49,17 @@ test_that("the app runs the emperor example end to end", {
     expect_length(rv$retro[[rv$runs[[rv$cur]]$name]], 6)
     rho <- output$retro_rho$html
     expect_match(rho, "Mohn's rho: SSB [-+]0\\.[0-9]+, F [-+]")
+    # more results, hindcasts and scorecard, jitter, profile, forecasts
+    for (k in c("eq", "dynB0", "impact")) { session$setInputs(more_plot = k); expect_true(length(output$more_plot_out$src) > 0) }
+    if (requireNamespace("ss3diags2", quietly = TRUE)) expect_true(nchar(output$score_tbl) > 100)
+    session$setInputs(jit_run = 1)
+    expect_true(nrow(as.data.frame(rv$jitter[[rv$runs[[rv$cur]]$name]])) >= 6)
+    session$setInputs(fc_type = "fmsy", fc_levels = "0, 1", fc_years = 5, fc_draws = 50, fc_run = 1)
+    pj <- rv$forecast[[rv$runs[[rv$cur]]$name]]
+    expect_false(is.null(pj))
+    expect_equal(nrow(as.data.frame(FLacc::flacc_fwdtable(pj))), 2)
+    expect_true(nchar(output$fc_tbl) > 100)
+
     zf <- output$dl_run
     expect_true(file.exists(zf))
     ff <- zip::zip_list(zf)$filename

@@ -10,7 +10,8 @@ app_sidebar <- function() {
       menuItem("2  Model *", tabName = "model"),
       menuItem("3  Results", tabName = "results"),
       menuItem("4  Fits and diagnostics", tabName = "diagnostics"),
-      menuItem("5  Compare runs", tabName = "compare"),
+      menuItem("5  Forecasts", tabName = "forecast"),
+      menuItem("6  Compare runs", tabName = "compare"),
       menuItem("Download", tabName = "export")
     ),
     conditionalPanel(condition = "input.step != 'guide'",
@@ -68,6 +69,7 @@ app_body <- function() {
       tabItem("model", model_ui()),
       tabItem("results", results_ui()),
       tabItem("diagnostics", diagnostics_ui()),
+      tabItem("forecast", forecast_ui()),
       tabItem("compare", compare_ui()),
       tabItem("export", export_ui())
     )

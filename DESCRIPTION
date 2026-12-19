@@ -1,8 +1,8 @@
 Package: FLaccApp
 Type: Package
 Title: Shiny App for FLacc Integrated Length- and Age-Based Assessment
-Version: 0.1.0
-Date: 2026-12-19
+Version: 0.2.0
+Date: 2026-12-20
 Authors@R: c(
     person("Henning", "Winker", email = "henning.winker@fao.org", role = c("aut", "cre"),
            comment = c(affiliation = "Food and Agriculture Organization of the United Nations (FAO)")),
@@ -14,7 +14,7 @@ Description: A step-by-step Shiny app for data-limited to data-moderate stock
     prepared for SS-DL can be fitted with FLacc. The app sets the life
     history, the model structure (including a spin-up for series that start
     in a fished state), the fleet table and the parameter table, fits the
-    model, shows diagnostics and compares runs. Every step calls FLacc
+    model, shows diagnostics, runs forecasts and compares runs. Every step calls FLacc
     functions and each run can be downloaded with an R script that repeats it.
 License: GPL (>= 3)
 Encoding: UTF-8
@@ -32,10 +32,12 @@ Imports:
     zip
 Suggests:
     FLCore,
+    ss3diags2,
     testthat (>= 3.0.0)
 Remotes:
     Henning-Winker/FLacc,
-    flr/FLCore
+    flr/FLCore,
+    Henning-Winker/ss3diags2
 URL: https://github.com/Henning-Winker/FLaccApp
 BugReports: https://github.com/Henning-Winker/FLaccApp/issues
 Roxygen: list(markdown = TRUE)

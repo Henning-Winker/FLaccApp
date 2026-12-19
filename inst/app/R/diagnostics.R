@@ -17,7 +17,24 @@ diagnostics_ui <- function() {
       div(class = "note", "Refits with the last 1 to 5 years of index and composition data removed (catch kept).",
           " Mohn's rho between -0.15 and 0.20 is usually taken as acceptable for long-lived species."),
       actionButton("retro_run", "Run the retrospective", icon = icon("clock-rotate-left")),
-      uiOutput("retro_rho"), plotOutput("retro_plot", height = "420px")))
+      uiOutput("retro_rho"), plotOutput("retro_plot", height = "420px"))),
+    fluidRow(
+      box(width = 6, title = "Hindcasts: indices", status = "primary", plotOutput("hc_idx_plot", height = "420px")),
+      box(width = 6, title = "Hindcasts: mean length", status = "primary", plotOutput("hc_len_plot", height = "420px"),
+          div(class = "note", "One-step-ahead predictions of the removed years. MASE below 1: better than a naive",
+              " (last value) prediction. From the retrospective; needs ss3diags2."))),
+    fluidRow(box(width = 12, title = "Diagnostic scorecard", status = "primary",
+      div(class = "note", "Convergence, runs tests, residual SD, Mohn's rho and hindcast skill in one table (ss3diags2).",
+          " Run the retrospective first for rho and MASE."),
+      DT::DTOutput("score_tbl"))),
+    fluidRow(
+      box(width = 6, title = "Jitter", status = "primary",
+          div(class = "note", "Refits from jittered start values: if one ends lower, the fit was not at the minimum."),
+          actionButton("jit_run", "Run 6 jitter refits", icon = icon("shuffle")), tableOutput("jit_tbl")),
+      box(width = 6, title = "Likelihood profile over R0", status = "primary",
+          div(class = "note", "The objective by data source over unfished recruitment: which data pull the scale up or down."),
+          actionButton("prof_run", "Run the profile (9 refits)", icon = icon("chart-line")),
+          plotOutput("prof_plot", height = "380px")))
   )
 }
 
@@ -50,6 +67,47 @@ diagnostics_server <- function(input, output, session, rv, r) {
     x <- rv$retro; x[[nm]] <- ro; rv$retro <- x
   })
   cur_retro <- reactive({ req(rv$cur > 0); rv$retro[[rv$runs[[rv$cur]]$name]] })
+  has_ss3d <- requireNamespace("ss3diags2", quietly = TRUE)
+  retro_ss3 <- reactive({ ro <- cur_retro(); req(ro, has_ss3d)
+    lapply(Filter(function(p) !is.null(p$report$SSB), ro), FLacc::flacc2ss3rep) })
+  output$hc_idx_plot <- renderPlot({
+    if (!has_ss3d) return(safe_plot(stop("install ss3diags2 for hindcasts")))
+    if (!has_idx()) return(safe_plot(stop("this run has no index")))
+    rr <- retro_ss3(); safe_plot(ss3diags2::ss3plot_hcxval(ss3diags2::ss3_hindcast(rr))) })
+  output$hc_len_plot <- renderPlot({
+    if (!has_ss3d) return(safe_plot(stop("install ss3diags2 for hindcasts")))
+    rr <- retro_ss3(); safe_plot(ss3diags2::ss3plot_hcxval(ss3diags2::ss3_hindcast(rr, "len"))) })
+  output$score_tbl <- DT::renderDT({
+    f <- r$fit(); req(f)
+    if (!has_ss3d) return(DT::datatable(data.frame(note = "install ss3diags2 for the scorecard"), rownames = FALSE))
+    ro <- cur_retro()
+    rr <- if (length(ro)) lapply(Filter(function(p) !is.null(p$report$SSB), ro), FLacc::flacc2ss3rep) else NULL
+    sc <- tryCatch(if (length(rr) > 1) ss3diags2::ss3_scorecard(list(run = FLacc::flacc2ss3rep(f)), retro = list(run = rr), quant = "len")
+                   else ss3diags2::ss3_scorecard(list(run = FLacc::flacc2ss3rep(f)), quant = "len"),
+                   error = function(e) data.frame(note = conditionMessage(e)))
+    DT::datatable(as.data.frame(sc), rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
+  })
+
+  # jitter and profile, kept per run
+  run_key <- function() rv$runs[[rv$cur]]$name
+  observeEvent(input$jit_run, {
+    f <- r$fit(); req(f)
+    jt <- withProgress(message = "Jitter: 6 refits", value = 0.3,
+      tryCatch(FLacc::flacc_jitter(f, n = 6, fast = TRUE, cores = if (.Platform$OS.type == "unix") 2 else 1), error = function(e) e))
+    if (inherits(jt, "error")) { showNotification(conditionMessage(jt), type = "error", duration = 12); return() }
+    x <- rv$jitter; x[[run_key()]] <- jt; rv$jitter <- x
+  })
+  output$jit_tbl <- renderTable({ req(rv$cur > 0); jt <- rv$jitter[[run_key()]]; req(jt); as.data.frame(jt) }, digits = 3)
+  observeEvent(input$prof_run, {
+    f <- r$fit(); req(f)
+    lr0 <- log(f$report$R0 %||% exp(f$par$log_R0))
+    pr <- withProgress(message = "Profile over R0: 9 refits", value = 0.3,
+      tryCatch(FLacc::flacc_profile(f, "R0", values = exp(lr0 + seq(-0.4, 0.4, by = 0.1)), fast = TRUE,
+                                    cores = if (.Platform$OS.type == "unix") 2 else 1), error = function(e) e))
+    if (inherits(pr, "error")) { showNotification(conditionMessage(pr), type = "error", duration = 12); return() }
+    x <- rv$profile; x[[run_key()]] <- pr; rv$profile <- x
+  })
+  output$prof_plot <- renderPlot({ req(rv$cur > 0); pr <- rv$profile[[run_key()]]; req(pr); safe_plot(plot(pr)) })
   output$retro_plot <- renderPlot({ ro <- cur_retro(); req(ro)
     ro <- ro[vapply(ro, function(p) !is.null(p$report$SSB), TRUE)]
     safe_plot(FLacc::plot_compare_flacc(ro, type = c("SSB", "F"))) })

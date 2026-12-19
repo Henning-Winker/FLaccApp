@@ -15,9 +15,11 @@ ui <- dashboardPage(
 
 server <- function(input, output, session) {
   # rv: the app's shared state. conv = the data read (FLacc::read_ssdl()), fleets / pars = the edited tables,
-  # runs = saved runs (each with its fit and the inputs that made it), cur = the run shown.
+  # runs = saved runs (each with its fit and the inputs that made it), cur = the run shown; retro, jitter, profile and
+  # forecast hold those results by run name.
   rv <- reactiveValues(conv = NULL, src = NULL, fleets = NULL, pars = NULL, pars_key = NULL,
-                       runs = list(), cur = 0, retro = list(), reset_n = 0)
+                       runs = list(), cur = 0, retro = list(), jitter = list(), profile = list(),
+                       forecast = list(), reset_n = 0)
   r <- make_reactives(input, rv)
 
   guide_server(input, output, session, rv, r)
@@ -26,6 +28,7 @@ server <- function(input, output, session) {
   run_server(input, output, session, rv, r)
   results_server(input, output, session, rv, r)
   diagnostics_server(input, output, session, rv, r)
+  forecast_server(input, output, session, rv, r)
   compare_server(input, output, session, rv, r)
   export_server(input, output, session, rv, r)
 }

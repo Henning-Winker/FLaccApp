@@ -1,4 +1,4 @@
-# Step 5: compare saved runs.
+# Step 6: compare saved runs.
 
 compare_ui <- function() {
   tagList(
