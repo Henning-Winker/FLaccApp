@@ -1,0 +1,47 @@
+# FLaccApp
+
+A step-by-step Shiny app for [FLacc](https://github.com/Henning-Winker/FLacc), an integrated, age-structured stock
+assessment model in RTMB that fits catches, abundance indices, length and age compositions, with one or two sexes and
+several fleets. FLaccApp covers the data-limited to data-moderate range: catch and lengths, with or without an index,
+and short series that start in a fished state (spin-up).
+
+Data are read in the csv format of the [SS-DL tool](https://github.com/shcaba/SS-DL-tool) (Stock Synthesis
+data-limited, J. Cope), so the same files can be run in SS-DL and in FLacc.
+
+## Install and start
+
+```r
+install.packages("remotes")
+remotes::install_github("Henning-Winker/FLacc")
+remotes::install_github("Henning-Winker/FLaccApp")
+FLaccApp::run_app()
+```
+
+## Steps
+
+| Step | What you do | FLacc functions |
+|---|---|---|
+| 1 Data | an example or SS-DL files: `Catches.csv`, `Lengths.csv`, `Ages.csv` (optional), `Index.csv` (optional), `Life history file.csv` | `read_ssdl()`, `plot_data_flacc()` |
+| 2 Model | first year and spin-up, growth-type groups, recruitment, composition likelihood, steepness; the fleet table and the parameter table, edited in place | `flacc_cut_years()`, `flacc_fleets()`, `fleet_set()`, `flacc_pars()`, `par_set()` |
+| Run | fit; up to 8 runs are kept | `fit_flacc()` |
+| 3 Results | status (SSB/SSB0, SSB/SSBmsy, F/Fmsy), trajectories, Kobe plot, selectivity, estimates | `flacc_ts()`, `plot_kobe_flacc()`, `plot_sel_flacc()` |
+| 4 Fits and diagnostics | index and mean-length fits, runs tests, length compositions, residuals, retrospective with Mohn's rho | `plot_index_flacc()`, `plot_runs_flacc()`, `plot_len_flacc()`, `flacc_retro()` |
+| 5 Compare runs | trajectories and a summary table | `plot_compare_flacc()` |
+| Download | `fit.rds`, time series, parameter table, the fleet and parameter tables, and `run.R`, a script that repeats the run | |
+
+`FLaccApp::flaccapp_templates("my_folder")` writes blank SS-DL templates and the example files.
+
+## Example data
+
+A simulated reef emperor (*Lethrinus mahsena*) from the FLOSS `reef_3fleets` operating model: three fleets (traps,
+gillnet, linefish) with catch from 1971, a survey index and lengths from 2001, fleet lengths and CPUE from 2011-2021.
+The simulated truth is in `templates/emperor/truth.csv`, so the app's estimates can be checked.
+
+## Status
+
+Version 0.1.0, development. It needs the FLacc development version with `read_ssdl()`, the fleet and parameter
+tables (`fleet_set()`, `par_set()`) and the spin-up.
+
+## Licence
+
+GPL (>= 3). Copyright FAO.

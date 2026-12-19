@@ -1,0 +1,43 @@
+Package: FLaccApp
+Type: Package
+Title: Shiny App for FLacc Integrated Length- and Age-Based Assessment
+Version: 0.1.0
+Date: 2026-12-19
+Authors@R: c(
+    person("Henning", "Winker", email = "henning.winker@fao.org", role = c("aut", "cre"),
+           comment = c(affiliation = "Food and Agriculture Organization of the United Nations (FAO)")),
+    person("Food and Agriculture Organization of the United Nations", role = "cph"))
+Description: A step-by-step Shiny app for data-limited to data-moderate stock
+    assessment with FLacc, an integrated age-structured model fitted to catch,
+    abundance indices, length and age compositions. Data are read in the csv
+    format of the SS-DL tool (Stock Synthesis data-limited), so a set-up
+    prepared for SS-DL can be fitted with FLacc. The app sets the life
+    history, the model structure (including a spin-up for series that start
+    in a fished state), the fleet table and the parameter table, fits the
+    model, shows diagnostics and compares runs. Every step calls FLacc
+    functions and each run can be downloaded with an R script that repeats it.
+License: GPL (>= 3)
+Encoding: UTF-8
+Depends:
+    R (>= 4.1)
+Imports:
+    FLacc,
+    commonmark,
+    DT,
+    ggplot2,
+    shiny,
+    shinydashboard,
+    stats,
+    utils,
+    zip
+Suggests:
+    FLCore,
+    testthat (>= 3.0.0)
+Remotes:
+    Henning-Winker/FLacc,
+    flr/FLCore
+URL: https://github.com/Henning-Winker/FLaccApp
+BugReports: https://github.com/Henning-Winker/FLaccApp/issues
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0

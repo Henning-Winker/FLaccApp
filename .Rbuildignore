@@ -1,0 +1,7 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^dev$
+^docs$
+^LICENSE\.md$
+^README\.md$
