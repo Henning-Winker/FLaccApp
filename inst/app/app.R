@@ -17,7 +17,7 @@ server <- function(input, output, session) {
   # rv: the app's shared state. conv = the data read (FLacc::read_ssdl()), fleets / pars = the edited tables,
   # runs = saved runs (each with its fit and the inputs that made it), cur = the run shown; retro, jitter, profile and
   # forecast hold those results by run name.
-  rv <- reactiveValues(conv = NULL, src = NULL, fleets = NULL, pars = NULL, pars_key = NULL,
+  rv <- reactiveValues(conv = NULL, source = NULL, truth = NULL, ex_settings = NULL, src = NULL, fleets = NULL, pars = NULL, pars_key = NULL,
                        runs = list(), cur = 0, retro = list(), jitter = list(), profile = list(),
                        forecast = list(), reset_n = 0)
   r <- make_reactives(input, rv)

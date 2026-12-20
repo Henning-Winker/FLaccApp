@@ -26,7 +26,7 @@ compare_server <- function(input, output, session, rv, r) {
     nm <- vapply(rv$runs, function(x) x$name, ""); req(length(nm))
     do.call(rbind, lapply(rv$runs, function(x) {
       f <- x$fit; rr <- f$report; ny <- length(rr$SSB); rp <- f$refpts
-      data.frame(run = x$name, years = paste(range(f$data$years), collapse = "-"), spin_up = if (isTRUE(x$spinup)) "yes" else "",
+      data.frame(run = x$name, years = paste(range(f$data$years), collapse = "-"), data = x$use %||% "", spin_up = if (isTRUE(x$spinup)) "yes" else "",
                  `SSB/SSB0` = round(rr$SSB[ny] / rr$SSB0, 3),
                  `SSB/SSBmsy` = if (!is.null(rp)) round(rr$SSB[ny] / rp[["SSBmsy"]], 3) else NA,
                  `F/Fmsy` = if (!is.null(rp)) round(rr$Ftot[ny] / rp[["Fmsy"]], 3) else NA,

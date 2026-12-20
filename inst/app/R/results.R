@@ -8,7 +8,9 @@ results_ui <- function() {
       checkboxGroupInput("trj_type", NULL, inline = TRUE,
         choices = c("SSB", "SSB/SSB0", "F", "Recruitment", "Catch", "SSB/SSBmsy", "F/Fmsy"),
         selected = c("SSB/SSB0", "F", "Recruitment", "Catch")),
-      plotOutput("trj_plot", height = "520px"))),
+      checkboxInput("trj_spinup", "Show the spin-up years", FALSE),
+      plotOutput("trj_plot", height = "520px"),
+      div(class = "note", "Black line: the simulated truth (examples only)."))),
     fluidRow(
       box(width = 6, title = "Stock status (Kobe)", status = "primary", plotOutput("kobe_plot", height = "420px"),
           div(class = "note", "Uncertainty of the last year from the model's standard errors.")),
@@ -48,14 +50,9 @@ results_server <- function(input, output, session, rv, r) {
   output$trj_plot <- renderPlot({
     f <- r$fit(); req(f, length(input$trj_type))
     tp <- input$trj_type
-    safe_plot({
-      d <- FLacc::flacc_ts(f); d <- d[d$quant %in% tp, ]; d$quant <- factor(d$quant, levels = tp)
-      ggplot(d, aes(year, est)) + geom_ribbon(aes(ymin = lci, ymax = uci), fill = "grey80", na.rm = TRUE) +
-        geom_line(colour = "#1f5f74", linewidth = 0.9) + facet_wrap(~quant, scales = "free_y") + expand_limits(y = 0) +
-        geom_hline(data = data.frame(quant = factor(intersect(c("SSB/SSBmsy", "F/Fmsy"), tp), levels = tp), y = 1),
-                   aes(yintercept = y), linetype = 2, colour = "grey40") +
-        labs(x = NULL, y = NULL) + theme_bw(base_size = 13)
-    })
+    run <- rv$runs[[rv$cur]]
+    safe_plot(FLacc::plot_trj_flacc(f, type = tp, truth = run$truth, spinup = isTRUE(input$trj_spinup)) +
+                ggplot2::theme_bw(base_size = 13))
   })
   output$kobe_plot <- renderPlot({ f <- r$fit(); req(f); safe_plot(FLacc::plot_kobe_flacc(f)) })
   output$sel_plot <- renderPlot({ f <- r$fit(); req(f); safe_plot(FLacc::plot_sel_flacc(f)) })

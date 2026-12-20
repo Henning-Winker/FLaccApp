@@ -85,6 +85,8 @@ diagnostics_server <- function(input, output, session, rv, r) {
     sc <- tryCatch(if (length(rr) > 1) ss3diags2::ss3_scorecard(list(run = FLacc::flacc2ss3rep(f)), retro = list(run = rr), quant = "len")
                    else ss3diags2::ss3_scorecard(list(run = FLacc::flacc2ss3rep(f)), quant = "len"),
                    error = function(e) data.frame(note = conditionMessage(e)))
+    if (!is.data.frame(sc) && is.list(sc)) sc <- sc$values %||% sc$table   # newer ss3diags2: a list of tables
+    if ("value" %in% names(sc)) sc$value <- signif(sc$value, 3)
     DT::datatable(as.data.frame(sc), rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
   })
 

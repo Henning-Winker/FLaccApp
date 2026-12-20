@@ -37,7 +37,8 @@ run_server <- function(input, output, session, rv, r) {
     nm <- trimws(input$run_name %||% "")
     if (!nzchar(nm) || nm %in% run_names()) nm <- paste("Run", length(rv$runs) + 1)
     run <- list(name = nm, fit = fit, settings_ui = r$settings(), first = input$first_year, spinup = isTRUE(input$spinup),
-                data_years = rv$conv$data$years, src = rv$src, fleets = rv$fleets, pars = pars, time = Sys.time(),
+                data_years = rv$conv$data$years, src = rv$src, code = rv$conv$code, truth = rv$truth,
+                use = names(data_use_choices)[match(input$data_use %||% "all", data_use_choices)], fleets = rv$fleets, pars = pars, time = Sys.time(),
                 secs = as.numeric(difftime(Sys.time(), t0, units = "secs")), snap = r$snap())
     runs <- c(rv$runs, list(run))
     if (length(runs) > max_runs) { runs <- runs[-1]; showNotification("Only the last 8 runs are kept.", type = "message") }
@@ -65,7 +66,7 @@ run_server <- function(input, output, session, rv, r) {
   })
 
   observeEvent(input$start_over, {
-    rv$conv <- NULL; rv$src <- NULL; rv$fleets <- NULL; rv$pars <- NULL; rv$pars_key <- NULL
+    rv$conv <- NULL; rv$source <- NULL; rv$truth <- NULL; rv$ex_settings <- NULL; rv$src <- NULL; rv$fleets <- NULL; rv$pars <- NULL; rv$pars_key <- NULL
     rv$runs <- list(); rv$cur <- 0; rv$retro <- list()
     updateCheckboxInput(session, "spinup", value = FALSE)
     updateTabItems(session, "step", "data")

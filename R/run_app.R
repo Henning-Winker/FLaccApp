@@ -1,7 +1,7 @@
 #' Start the FLacc app
 #'
 #' Opens the FLacc Shiny app. It starts on **Start here**, which describes FLacc and the steps. The steps in the
-#' left panel go from reading data (SS-DL csv files or an example) through the model set-up (life history,
+#' left panel go from reading data (csv files or an example) through the model set-up (life history,
 #' settings, fleet table, parameter table) to results, diagnostics and comparisons of runs. The app calls FLacc
 #' functions, and each run can be downloaded with an R script that repeats it.
 #'

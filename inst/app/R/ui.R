@@ -6,6 +6,7 @@ app_sidebar <- function() {
     sidebarMenu(
       id = "step",
       menuItem("Start here", tabName = "guide", icon = icon("book-open"), selected = TRUE),
+      menuItem("Input format", tabName = "format", icon = icon("file-csv")),
       menuItem("1  Data *", tabName = "data"),
       menuItem("2  Model *", tabName = "model"),
       menuItem("3  Results", tabName = "results"),
@@ -65,6 +66,7 @@ app_body <- function() {
           uiOutput("run_selector"), uiOutput("status_pill"))),
     tabItems(
       tabItem("guide", guide_ui()),
+      tabItem("format", format_ui()),
       tabItem("data", data_ui()),
       tabItem("model", model_ui()),
       tabItem("results", results_ui()),

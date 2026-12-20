@@ -8,7 +8,7 @@ export_ui <- function() {
       tags$li(tags$code("timeseries.csv"), ": SSB, F, recruitment, catch and ratios by year, with 95% intervals."),
       tags$li(tags$code("parameters.csv"), ": the parameter table with estimates and standard errors."),
       tags$li(tags$code("fleets.rds"), ", ", tags$code("parameters.rds"), ": the fleet and parameter tables as used."),
-      tags$li(tags$code("run.R"), ": an R script that repeats the run from the data files (included for the examples).")),
+      tags$li(tags$code("run.R"), ": an R script that repeats the run (examples: the data come from FLacc; csv files: put them next to it).")),
     downloadButton("dl_run", "Download (zip)")))
 }
 
@@ -27,7 +27,6 @@ export_server <- function(input, output, session, rv, r) {
                        file.path(d, "parameters.csv"), row.names = FALSE)
       saveRDS(run$fleets, file.path(d, "fleets.rds")); saveRDS(run$pars, file.path(d, "parameters.rds"))
       writeLines(run_script(run), file.path(d, "run.R"))
-      if (identical(run$src$type, "example")) file.copy(list.files(app_file("templates", examples[[run$src$name]]$dir), full.names = TRUE), d)
       old <- setwd(d); on.exit(setwd(old), add = TRUE)
       zip::zip(file, list.files(".", recursive = TRUE))
     })
