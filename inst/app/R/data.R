@@ -1,13 +1,18 @@
-# Step 1: read the data (an example, or SS-DL csv files) with FLacc::read_ssdl().
+# Step 1: read the data (an example, or csv files) with FLacc::read_ssdl().
 
 data_ui <- function() {
   tagList(
     fluidRow(
       box(width = 5, title = "Data source", status = "primary",
-        radioButtons("data_src", NULL, choices = c("Example: emperor (catch, indices, lengths)" = "emperor",
-                                                   "Example: emperor, catch and lengths only" = "emperor_cl",
-                                                   "My SS-DL files" = "upload")),
+        selectInput("data_src", NULL, choices = example_choices, width = "100%"),
+        div(class = "note", "The three examples are simulated stocks shipped with FLacc: the truth is drawn in",
+            " the trajectories of step 3."),
         conditionalPanel("input.data_src == 'upload'",
+        div(class = "formatbox",
+          tags$b("CSV files: "), tags$code("Catches.csv"), " and ", tags$code("Lengths.csv"), " (required), ",
+          tags$code("Ages.csv"), " and ", tags$code("Index.csv"), " (optional), ", tags$code("Life history file.csv"),
+          " (required). The ", actionLink("go_format", "Input format"), " page explains their columns.", tags$br(),
+          downloadButton("dl_templates", "Templates and example files")),
           fileInput("f_catch", "Catches.csv *", accept = ".csv"),
           fileInput("f_lengths", "Lengths.csv *", accept = ".csv"),
           fileInput("f_ages", "Ages.csv (optional)", accept = ".csv"),
@@ -21,17 +26,21 @@ data_ui <- function() {
                       choices = c("logistic", "dsnormal", "normal"), selected = "logistic"),
           div(class = "note", "Max. age empty: from M, ceiling(log(100) / M).")),
         actionButton("read_data", "Read data", class = "btn-primary", icon = icon("file-import")),
-        div(class = "formatbox",
-          tags$b("Format (SS-DL tool)."),
-          tags$ul(
-            tags$li(tags$code("Catches.csv"), ": Year, then one column per fleet."),
-            tags$li(tags$code("Lengths.csv"), ": Year, Month, Fleet, Sex, Nsamps, then one column per length bin (lower limit, cm).",
-                    " Fleet numbers after the catch fleets are surveys; Sex 0 unsexed, 1 females, 2 males, 3 both in one row."),
-            tags$li(tags$code("Ages.csv"), ": Year, Month, Fleet, Sex, Ageing_error, Lbin_low, Lbin_hi, Nsamps, then ages",
-                    " (Lbin_low = -1: age composition; otherwise conditional age at length)."),
-            tags$li(tags$code("Index.csv"), ": Year, Month, Fleet, Index, CV, Label."),
-            tags$li(tags$code("Life history file.csv"), ": Parameter, Female, Male (M, Linf, k, t0, CV, L50%, L95%, W-L a, W-L b).")),
-          downloadButton("dl_templates", "Templates and example files"))),
+        tags$hr(),
+        tags$b("Data used"),
+        radioButtons("data_use", NULL, choices = data_use_choices, selected = "all"),
+        uiOutput("alk_ui"),
+        tags$b("Model years"),
+        selectInput("start_at", NULL, choices = c("Start with the catch series" = "catch",
+                                                  "Start with the index" = "index",
+                                                  "Start with the fleet lengths" = "length",
+                                                  "Other first year" = "custom")),
+        numericInput("first_year", "First model year", value = NA, step = 1),
+        checkboxInput("spinup", "Spin-up before the first year (the stock was already fished)", FALSE),
+        div(class = "note", "Starting later than the catch: tick the spin-up, so that F rises from unfished in a few",
+            " years before the first year; without it the first year is unfished. Change these and run again to",
+            " compare the set-ups of one example."),
+        uiOutput("spinup_info")),
       box(width = 7, title = "What was read", status = "primary",
         uiOutput("data_summary"), uiOutput("data_notes"))),
     fluidRow(box(width = 12, title = "Data by year", status = "primary", plotOutput("data_plot", height = "480px")))
@@ -39,13 +48,12 @@ data_ui <- function() {
 }
 
 data_server <- function(input, output, session, rv, r) {
+  observeEvent(input$go_format, shinydashboard::updateTabItems(session, "step", "format"))
   observeEvent(input$read_data, {
     res <- tryCatch({
-      if (input$data_src %in% names(examples)) {
-        ex <- examples[[input$data_src]]
-        conv <- read_example(input$data_src)
-        list(conv = conv, src = list(type = "example", name = input$data_src, h = ex$h, sigR = ex$sigR,
-                                     tmax = ex$tmax, sel = ex$sel, ess = ex$ess))
+      if (input$data_src != "upload") {
+        ex <- load_example(input$data_src)
+        c(ex, list(src = list(type = "example", name = input$data_src)))
       } else {
         need <- c(catch = "f_catch", lengths = "f_lengths", lh = "f_lh")
         miss <- names(need)[vapply(need, function(k) is.null(input[[k]]), TRUE)]
@@ -55,17 +63,60 @@ data_server <- function(input, output, session, rv, r) {
         conv <- FLacc::read_ssdl(catch = p("f_catch"), lengths = p("f_lengths"), ages = p("f_ages"), index = p("f_index"),
                                  lh = p("f_lh"), h = input$u_h, sigR = input$u_sigR, tmax = tm, sel_fun = input$u_sel)
         nm <- function(k) if (is.null(input[[k]])) "" else input[[k]]$name
-        list(conv = conv, src = list(type = "upload", h = input$u_h, sigR = input$u_sigR, tmax = tm, sel = input$u_sel,
-                                     files = list(catch = nm("f_catch"), lengths = nm("f_lengths"), ages = nm("f_ages"),
-                                                  index = nm("f_index"), lh = nm("f_lh"))))
+        q <- function(k) if (is.null(input[[k]])) "NULL" else sprintf("\"%s\"", nm(k))
+        code <- c("# the csv files used in the app (put them next to this script)",
+                  sprintf("x <- read_ssdl(catch = %s, lengths = %s, ages = %s, index = %s, lh = %s,",
+                          q("f_catch"), q("f_lengths"), q("f_ages"), q("f_index"), q("f_lh")),
+                  sprintf("               h = %s, sigR = %s, tmax = %s, sel_fun = \"%s\")", input$u_h, input$u_sigR,
+                          tm %||% "NULL", input$u_sel), "inp <- x$inputs")
+        list(inputs = conv$inputs, settings = list(), truth = NULL, code = code, notes = conv$notes,
+             est_growth = !is.null(conv$inputs$alk), src = list(type = "upload"))
       }
     }, error = function(e) e)
     if (inherits(res, "error")) { showNotification(paste("Could not read the data:", conditionMessage(res)), type = "error", duration = 12); return() }
-    rv$conv <- res$conv; rv$src <- res$src
-    rv$fleets <- res$conv$fleets; rv$pars <- NULL; rv$pars_key <- NULL
-    d <- res$conv$data
-    updateNumericInput(session, "first_year", value = min(d$years), min = min(d$years), max = max(d$years) - 5)
-    showNotification("Data read. Next: 2 Model.", type = "message")
+    rv$source <- res; rv$src <- res$src; rv$truth <- res$truth; rv$ex_settings <- res$settings
+    rv$pars <- NULL; rv$pars_key <- NULL
+    updateCheckboxInput(session, "est_growth", value = isTRUE(res$est_growth))
+    updateRadioButtons(session, "data_use", selected = "all")
+    updateSelectInput(session, "start_at", selected = "catch")
+    updateCheckboxInput(session, "spinup", value = FALSE)
+    showNotification("Data read. Choose the data used and the first year below, then 2 Model.", type = "message")
+  })
+
+  # the data as used: the source with the data options, as a flacc_data object (rv$conv keeps it for the other steps)
+  built <- reactive({
+    s <- rv$source; req(s)
+    sub <- subset_inputs(s$inputs, input$data_use %||% "all", alk = !isFALSE(input$use_alk), settings = s$settings)
+    d <- do.call(FLacc::flacc_data, sub$inputs)
+    list(data = d, inputs = sub$inputs, code = c(s$code, sub$code), first = data_first_years(sub$inputs, d))
+  })
+  observeEvent(built(), {
+    b <- built()
+    rv$conv <- list(data = b$data, notes = rv$source$notes, code = b$code, first = b$first)
+    rv$fleets <- FLacc::flacc_fleets(b$data, r$settings()); rv$pars <- NULL; rv$pars_key <- NULL
+    set_first()
+  })
+  set_first <- function() {
+    b <- rv$conv; req(b)
+    y <- switch(input$start_at %||% "catch", catch = b$first[["catch"]], index = b$first[["index"]],
+                length = b$first[["length"]], custom = input$first_year)
+    if (is.null(y) || !is.finite(y)) { y <- b$first[["catch"]]
+      if (!identical(input$start_at, "catch")) showNotification("No such data in this set: starting with the catch.", type = "warning") }
+    yrs <- b$data$years
+    updateNumericInput(session, "first_year", value = y, min = min(yrs), max = max(yrs) - 5)
+    if (!identical(input$start_at, "custom")) updateCheckboxInput(session, "spinup", value = y > min(yrs))
+  }
+  observeEvent(input$start_at, set_first(), ignoreInit = TRUE)
+  output$alk_ui <- renderUI({
+    req(rv$source)
+    if (is.null(rv$source$inputs$alk)) return(NULL)
+    checkboxInput("use_alk", sprintf("Use the age-length samples (%d fish)", nrow(rv$source$inputs$alk)), TRUE)
+  })
+  output$spinup_info <- renderUI({
+    req(isTRUE(input$spinup), rv$conv)
+    p <- tryCatch(r$prep(), error = function(e) NULL); req(p)
+    n <- FLacc::flacc_spinup_n(p$data)
+    div(class = "note", sprintf("Spin-up: %d years before %s.", n, input$first_year))
   })
 
   output$data_summary <- renderUI({
@@ -91,7 +142,7 @@ data_server <- function(input, output, session, rv, r) {
     div(class = "warnbox", tags$b("Notes"), tags$ul(lapply(n, tags$li)))
   })
 
-  output$data_plot <- renderPlot({ req(rv$conv); safe_plot(FLacc::plot_data_flacc(rv$conv$data)) })
+  output$data_plot <- renderPlot({ req(rv$conv); safe_plot(plot(rv$conv$data)) })
 
   output$dl_templates <- downloadHandler(
     filename = function() "FLaccApp_templates.zip",

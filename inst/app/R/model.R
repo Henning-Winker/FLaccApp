@@ -8,12 +8,14 @@ par_edit_cols <- c("value", "est", "lower", "upper")
 model_ui <- function() {
   tagList(
     fluidRow(
-      box(width = 4, title = "Years and initial state", status = "primary",
-        numericInput("first_year", "First model year", value = NA, step = 1),
-        checkboxInput("spinup", "Spin-up before the first year (the stock was already fished)", FALSE),
-        div(class = "note", "Start later than the catch series (e.g. when the lengths start) and switch on the spin-up:",
-            " FLacc adds a few years in which F rises from the unfished state. Without it, the first year is unfished."),
-        uiOutput("spinup_info")),
+      box(width = 4, title = "Fishing mortality and growth", status = "primary",
+        selectInput("F_method", "Fishing mortality", c("estimated by fleet and year (converges best)" = "parameter",
+                                                       "solved from the catch (hybrid)" = "hybrid",
+                                                       "FLacc's choice by fleet (auto)" = "auto")),
+        checkboxInput("est_growth", "Estimate growth (Linf and k, by sex) from the age-length samples", FALSE),
+        div(class = "note", "Growth needs age-length samples (snapper example, or an Ages.csv with",
+            " conditional age at length); without them it stays at the life-history values.",
+            " The first year and the spin-up are set with the data, in step 1.")),
       box(width = 4, title = "Model structure", status = "primary",
         selectInput("ngtg", "Growth-type groups", c("1 (fast; usually enough with a catch series)" = 1, "5" = 5, "13 (FLicc default)" = 13)),
         selectInput("rec_devs", "Recruitment deviations", c("penalised" = "penalised", "random effects (Laplace)" = "random", "none" = "none")),
@@ -47,12 +49,6 @@ model_ui <- function() {
 }
 
 model_server <- function(input, output, session, rv, r) {
-  output$spinup_info <- renderUI({
-    req(isTRUE(input$spinup), rv$conv)
-    p <- tryCatch(r$prep(), error = function(e) NULL); req(p)
-    n <- FLacc::flacc_spinup_n(p$data)
-    div(class = "infobox", sprintf("Spin-up: %d years before %s (set from M and the maximum age).", n, min(p$data$years)))
-  })
 
   # ---- fleet table ----
   fleet_view <- reactive({
@@ -80,7 +76,7 @@ model_server <- function(input, output, session, rv, r) {
     res <- tryCatch(do.call(FLacc::fleet_set, c(list(rv$fleets, row), setNames(list(val), col))), error = function(err) err)
     if (inherits(res, "error")) showNotification(conditionMessage(res), type = "error", duration = 10) else rv$fleets <- res
   })
-  observeEvent(input$fleets_reset, { req(rv$conv); rv$fleets <- FLacc::flacc_fleets(rv$conv$data, rv$conv$settings) })
+  observeEvent(input$fleets_reset, { req(rv$conv); rv$fleets <- FLacc::flacc_fleets(rv$conv$data, r$settings()) })
 
   # ---- parameter table ----
   pars_key <- reactive(list(r$prep()$settings, rv$fleets, input$first_year, input$spinup))
