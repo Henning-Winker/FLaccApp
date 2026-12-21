@@ -22,7 +22,7 @@ FLaccApp::run_app()
 
 | Step | What you do | FLacc functions |
 |---|---|---|
-| 1 Data | an example (emperor, snapper with two sexes, seasonal rabbitfish; simulated, from FLacc) or csv files (`Catches.csv`, `Lengths.csv`, `Ages.csv`, `Index.csv`, `Life history file.csv`); the data used (all, no index, catch and fleet lengths only); the first year and spin-up | `flacc_data()`, `read_ssdl()`, `flacc_cut_years()` |
+| 1 Data | an example (emperor, snapper with two sexes, seasonal rabbitfish; simulated, from FLacc) or csv files (`Catches.csv`, `Lengths.csv`, `Ages.csv`, `Index.csv`, `Life history file.csv`); then tabs by data type: Catch (first and last year, start with catch, index or lengths, spin-up), Index (indices, removed values), LFD (gears, removed years, ESS multiplier by gear), ALK | `flacc_data()`, `read_ssdl()`, `flacc_cut_years()` |
 | 2 Model | F method, growth estimation, growth-type groups, recruitment, composition likelihood, steepness; the fleet table and the parameter table, edited in place | `flacc_cut_years()`, `flacc_fleets()`, `fleet_set()`, `flacc_pars()`, `par_set()` |
 | Run | fit; up to 8 runs are kept | `fit_flacc()` |
 | 3 Results | status (SSB/SSB0, SSB/SSBmsy, F/Fmsy), trajectories, Kobe plot, selectivity, estimates; equilibrium curves, F at age, dynamic B0, fishing impact by fleet, cohorts, sex ratio | `flacc_ts()`, `plot_kobe_flacc()`, `plot_sel_flacc()`, `flacc_dynB0()`, `flacc_partial_impact()` |

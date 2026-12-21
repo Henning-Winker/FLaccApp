@@ -52,7 +52,7 @@ guide_ui <- function() {
     fluidRow(box(width = 12, title = "The steps", status = "primary", div(class = "guide", md(paste(
       "| Step | What you do | FLacc functions |",
       "|---|---|---|",
-      "| 1 Data | an example (emperor, snapper, rabbitfish: simulated, with the truth) or csv files; which data to use (all, no index, catch and fleet lengths only); first year (catch, index or lengths) and spin-up | `flacc_data()`, `read_ssdl()`, `flacc_cut_years()`, `plot(dat)` |",
+      "| 1 Data | an example (emperor, snapper, rabbitfish: simulated, with the truth) or csv files; then tabs by data type: Catch (first and last year, start with the catch, index or lengths, spin-up), Index (indices, removed values), LFD (gears, removed years, ESS multiplier by gear), ALK | `flacc_data()`, `read_ssdl()`, `flacc_cut_years()`, `plot(dat)` |",
       "| 2 Model | F method, growth estimation, growth groups, recruitment, composition likelihood; fleet table; parameter table | `flacc_settings()`, `flacc_cut_years()`, `flacc_fleets()`, `fleet_set()`, `flacc_pars()`, `par_set()` |",
       "| Run | fit the model; up to 8 runs are kept | `fit_flacc()` |",
       "| 3 Results | stock status, trajectories, selectivity, estimates; equilibrium curves, F at age, dynamic B0, fleet impact, cohorts | `plot_trj_flacc()`, `plot_kobe_flacc()`, `plot_sel_flacc()`, `flacc_dynB0()`, `flacc_partial_impact()` |",

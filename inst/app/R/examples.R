@@ -36,31 +36,13 @@ load_example <- function(name) {
        est_growth = FALSE)
 }
 
-# data options: which data are used
-data_use_choices <- c("All data" = "all", "No index (keep the survey lengths)" = "noindex",
-                      "Catch and fleet lengths only (no survey)" = "cl")
-
-subset_inputs <- function(inp, use = "all", alk = TRUE, settings = list()) {
-  code <- character(0)
-  if (use %in% c("noindex", "cl") && length(inp$indices)) {
-    inp[c("indices", "index.sel", "index.units", "index.time", "index.var")] <- NULL
-    code <- c(code, "inp[c(\"indices\", \"index.sel\", \"index.units\", \"index.time\")] <- NULL   # no index")
-  }
-  s <- setdiff(inp$surveys, names(settings$comp_fleet))   # true surveys (seasonal fleet samples stay)
-  if (use == "cl" && length(s)) {
-    inp$lfd <- inp$lfd[setdiff(names(inp$lfd), s)]
-    for (k in c("sel_fun", "timing", "ess")) if (!is.null(inp[[k]])) inp[[k]] <- inp[[k]][setdiff(names(inp[[k]]), s)]
-    inp$surveys <- setdiff(inp$surveys, s); if (!length(inp$surveys)) inp$surveys <- NULL
-    code <- c(code, sprintf("svy <- %s   # no survey: drop its lengths", paste(deparse(s), collapse = "")),
-              "inp$lfd <- inp$lfd[setdiff(names(inp$lfd), svy)]",
-              "for (k in c(\"sel_fun\", \"timing\", \"ess\")) if (!is.null(inp[[k]])) inp[[k]] <- inp[[k]][setdiff(names(inp[[k]]), svy)]",
-              "inp$surveys <- setdiff(inp$surveys, svy); if (!length(inp$surveys)) inp$surveys <- NULL")
-  }
-  if (!alk && !is.null(inp$alk)) {
-    inp$alk <- NULL
-    code <- c(code, "inp$alk <- NULL   # without the age-length samples")
-  }
-  list(inputs = inp, code = code)
+# a short label of the data used, for the comparison table
+data_label <- function(d, full) {
+  if (is.null(d) || is.null(full)) return("")
+  ni <- vapply(d$indices, function(i) i$name, ""); nf <- vapply(full$indices, function(i) i$name, "")
+  lu <- names(d$comps)[vapply(d$comps, function(cp) sum(cp$obs) > 0, TRUE)]
+  paste0(if (length(nf)) paste0("indices: ", if (setequal(ni, nf)) "all" else if (!length(ni)) "none" else paste(ni, collapse = ", "), "; ") else "",
+         "lengths: ", if (setequal(lu, names(full$comps))) "all" else if (!length(lu)) "none" else paste(lu, collapse = ", "))
 }
 
 # first years of the data, for the start-year options

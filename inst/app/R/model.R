@@ -79,7 +79,7 @@ model_server <- function(input, output, session, rv, r) {
   observeEvent(input$fleets_reset, { req(rv$conv); rv$fleets <- FLacc::flacc_fleets(rv$conv$data, r$settings()) })
 
   # ---- parameter table ----
-  pars_key <- reactive(list(r$prep()$settings, rv$fleets, input$first_year, input$spinup))
+  pars_key <- reactive(list(r$prep()$settings, rv$fleets, input$first_year, input$last_year, input$spinup, rv$conv$code))
   observeEvent(input$pars_build, {
     req(rv$conv)
     p <- r$prep()

@@ -26,7 +26,7 @@ run_server <- function(input, output, session, rv, r) {
     if (!rd$ok) { showNotification(paste("To run:", paste(rd$missing, collapse = ", ")), type = "warning"); return() }
     p <- tryCatch(r$prep(), error = function(e) e)
     if (inherits(p, "error")) { showNotification(conditionMessage(p), type = "error", duration = 12); return() }
-    key <- list(p$settings, rv$fleets, input$first_year, input$spinup)
+    key <- list(p$settings, rv$fleets, input$first_year, input$last_year, input$spinup, rv$conv$code)
     pars <- if (!is.null(rv$pars) && identical(rv$pars_key, key)) rv$pars else NULL
     if (!is.null(rv$pars) && is.null(pars))
       showNotification("The parameter table is out of date and is not used: show it again in step 2.", type = "warning", duration = 10)
@@ -36,9 +36,9 @@ run_server <- function(input, output, session, rv, r) {
     if (inherits(fit, "error")) { showNotification(paste("The fit failed:", conditionMessage(fit)), type = "error", duration = 15); return() }
     nm <- trimws(input$run_name %||% "")
     if (!nzchar(nm) || nm %in% run_names()) nm <- paste("Run", length(rv$runs) + 1)
-    run <- list(name = nm, fit = fit, settings_ui = r$settings(), first = input$first_year, spinup = isTRUE(input$spinup),
+    run <- list(name = nm, fit = fit, settings_ui = r$settings(), first = input$first_year, last = input$last_year, spinup = isTRUE(input$spinup),
                 data_years = rv$conv$data$years, src = rv$src, code = rv$conv$code, truth = rv$truth,
-                use = names(data_use_choices)[match(input$data_use %||% "all", data_use_choices)], fleets = rv$fleets, pars = pars, time = Sys.time(),
+                use = data_label(rv$conv$data, rv$source$full), fleets = rv$fleets, pars = pars, time = Sys.time(),
                 secs = as.numeric(difftime(Sys.time(), t0, units = "secs")), snap = r$snap())
     runs <- c(rv$runs, list(run))
     if (length(runs) > max_runs) { runs <- runs[-1]; showNotification("Only the last 8 runs are kept.", type = "message") }

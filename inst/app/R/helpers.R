@@ -42,9 +42,10 @@ make_reactives <- function(input, rv) {
   # the data and settings as fitted: cut to the first year, spin-up if the series starts fished
   r$prep <- reactive({
     d <- r$dat(); req(d)
-    st <- r$settings(); y1 <- input$first_year %||% min(d$years)
-    if (!is.null(y1) && is.finite(y1) && y1 > min(d$years)) {
-      cut <- FLacc::flacc_cut_years(d, first = y1, settings = st); d <- cut$data; st <- cut$settings
+    st <- r$settings(); y1 <- input$first_year %||% min(d$years); y2 <- input$last_year %||% max(d$years)
+    if (!is.finite(y1)) y1 <- min(d$years); if (!is.finite(y2)) y2 <- max(d$years)
+    if (y1 > min(d$years) || y2 < max(d$years)) {
+      cut <- FLacc::flacc_cut_years(d, first = y1, last = y2, settings = st); d <- cut$data; st <- cut$settings
     }
     if (isTRUE(input$spinup)) st$spinup <- TRUE
     list(data = d, settings = st)
@@ -57,8 +58,8 @@ make_reactives <- function(input, rv) {
   })
 
   # what makes a run: compared with the last run to say whether it is out of date
-  r$snap <- reactive(list(src = rv$src, use = input$data_use, alk = input$use_alk, settings = r$settings(),
-                          first = input$first_year, spinup = input$spinup,
+  r$snap <- reactive(list(src = rv$src, data = rv$conv$code, settings = r$settings(),
+                          first = input$first_year, last = input$last_year, spinup = input$spinup,
                           fleets = rv$fleets, pars = rv$pars[rv$pars$set %in% TRUE, c("name", "value", "est", "lower", "upper")]))
 
   r$fit <- reactive({ if (rv$cur > 0 && rv$cur <= length(rv$runs)) rv$runs[[rv$cur]]$fit else NULL })
@@ -69,10 +70,11 @@ make_reactives <- function(input, rv) {
 run_script <- function(run) {
   c("# FLacc run made with FLaccApp: repeats the run in R",
     sprintf("# run: %s, %s", run$name, format(run$time, "%Y-%m-%d %H:%M")),
-    "library(FLacc)", "", run$code, "dat <- do.call(flacc_data, inp)", "",
+    "library(FLacc)", "", run$code, "",
     "# model-wide settings", paste0("st <- ", paste(deparse(run$settings_ui), collapse = "\n")),
-    if (!is.null(run$first) && run$first > min(run$data_years))
-      c(sprintf("cut <- flacc_cut_years(dat, first = %s, settings = st)", run$first), "dat <- cut$data; st <- cut$settings"),
+    if ((!is.null(run$first) && run$first > min(run$data_years)) || (!is.null(run$last) && run$last < max(run$data_years)))
+      c(sprintf("cut <- flacc_cut_years(dat, first = %s, last = %s, settings = st)", run$first %||% min(run$data_years),
+                run$last %||% max(run$data_years)), "dat <- cut$data; st <- cut$settings"),
     if (isTRUE(run$spinup)) "st$spinup <- TRUE",
     "", "# fleet and parameter tables as edited in the app (saved next to this script)",
     "fl <- readRDS(\"fleets.rds\")", "pp <- readRDS(\"parameters.rds\")",

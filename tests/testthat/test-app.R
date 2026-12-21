@@ -5,13 +5,12 @@ test_that("the app runs the emperor example end to end", {
   if (!nzchar(dir)) dir <- testthat::test_path("..", "..", "inst", "app")
   shiny::testServer(dir, {
     session$setInputs(step = "data", data_src = "emperor", ngtg = "1", rec_devs = "penalised", obs_model = "mn",
-                      F_method = "parameter", est_growth = FALSE, data_use = "all", start_at = "catch",
+                      F_method = "parameter", est_growth = FALSE, start_at = "catch", index_rm = "", lfd_rm = "",
                       est_h = FALSE, est_sigR = FALSE, spinup = FALSE, run_name = "")
     session$setInputs(read_data = 1)
     expect_false(is.null(rv$conv))
     expect_equal(rv$conv$data$fleets, c("traps", "gillnet", "linefish"))
-    expect_equal(rv$conv$first[["catch"]], 1971); expect_gt(rv$conv$first[["index"]], 1971)
-    session$setInputs(first_year = min(rv$conv$data$years))
+    session$setInputs(first_year = min(rv$conv$data$years), last_year = max(rv$conv$data$years))
     session$setInputs(run = 1)
     expect_length(rv$runs, 1)
     f <- rv$runs[[1]]$fit
@@ -40,14 +39,17 @@ test_that("the app runs the emperor example end to end", {
     expect_length(rv$runs, 3)
     expect_true(min(rv$runs[[3]]$fit$data$years) < 2001)
 
-    # catch and fleet lengths only, from the first length year with a spin-up
-    session$setInputs(data_use = "cl")
+    # catch and fleet lengths only (no index, no survey lengths), survey years removed, ESS of traps halved
+    session$setInputs(idx_keep = character(0), lfd_keep = c("traps", "gillnet", "linefish"), lfd_rm = "gillnet: 2015-2016", ess_traps = 0.5)
     expect_length(rv$conv$data$indices, 0)
-    expect_false("survey" %in% rv$conv$data$gears)
+    expect_equal(sum(rv$conv$data$comps$survey$obs), 0)
+    expect_equal(sum(rv$conv$data$comps$gillnet$obs[c("2015", "2016"), ]), 0)
+    expect_equal(as.numeric(rv$fleets$ess_mult[rv$fleets$name == "traps"]), 0.5)
     session$setInputs(first_year = 2001, spinup = TRUE, run_name = "catch + lengths", run = 4)
     expect_length(rv$runs, 4)
-    expect_equal(rv$runs[[4]]$use, "Catch and fleet lengths only (no survey)")
-    session$setInputs(data_use = "all", first_year = min(rv$conv$data$years), spinup = FALSE)
+    expect_match(rv$runs[[4]]$use, "indices: none; lengths: traps, gillnet, linefish")
+    session$setInputs(idx_keep = c("cpue_traps", "cpue_gillnet", "cpue_linefish", "survey"), lfd_keep = c("traps", "gillnet", "linefish", "survey"),
+                      lfd_rm = "", ess_traps = 1, first_year = min(rv$conv$data$years), spinup = FALSE)
 
     # outputs render
     session$setInputs(trj_type = c("SSB/SSB0", "F"), cmp_runs = c("Run 1", "fixed mode", "2001 spin-up", "catch + lengths"),
@@ -85,7 +87,7 @@ test_that("the snapper and rabbitfish examples read", {
   if (!nzchar(dir)) dir <- testthat::test_path("..", "..", "inst", "app")
   shiny::testServer(dir, {
     session$setInputs(data_src = "snapper", ngtg = "1", rec_devs = "penalised", obs_model = "mn", F_method = "parameter",
-                      data_use = "all", start_at = "catch", est_h = FALSE, est_sigR = FALSE, spinup = FALSE, run_name = "")
+                      start_at = "catch", est_h = FALSE, est_sigR = FALSE, spinup = FALSE, run_name = "")
     session$setInputs(read_data = 1)
     expect_equal(rv$conv$data$biol$nsex, 2)
     session$setInputs(use_alk = TRUE, est_growth = TRUE)
